@@ -49,14 +49,14 @@ public sealed class SystemInfoChangedHandler : IDisposable, IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (_token.IsCancellationRequested) { throw; }
                 catch (Exception ex) {
-                    Console.Error.WriteLine($"[{EventName}] Update failed: {ex.Message}");
+                    ConsoleHelper.WriteLog($"[{EventName}] Update failed: {ex.Message}");
                 }
                 // Notifications received during a query remain queued for the next snapshot.
             }
         }
         catch (OperationCanceledException) when (_token.IsCancellationRequested) { }
         catch (Exception ex) {
-            Console.Error.WriteLine($"[{EventName}] Notification worker failed: {ex.Message}");
+            ConsoleHelper.WriteLog($"[{EventName}] Notification worker failed: {ex.Message}");
         }
     }
 

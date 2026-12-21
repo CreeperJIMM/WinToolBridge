@@ -114,7 +114,7 @@ public class NetOpenAdapterDetailsHandler : ICommandHandler
             if (value != null && Marshal.IsComObject(value)) Marshal.ReleaseComObject(value);
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidComObjectException or COMException) {
-            Console.Error.WriteLine($"[NET:OPEN_ADAPTER_DETAILS] COM cleanup failed: {ex.Message}");
+            ConsoleHelper.WriteLog($"[NET:OPEN_ADAPTER_DETAILS] COM cleanup failed: {ex.Message}");
         }
     }
 }

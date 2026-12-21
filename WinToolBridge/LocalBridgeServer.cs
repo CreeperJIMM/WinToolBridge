@@ -52,6 +52,7 @@ public class LocalBridgeServer : IDisposable
     private bool _isDisposed = false;
     private bool _isStopped = false;
     private int _activeConnections;
+    public int ActiveConnectionCount => Math.Max(0, Volatile.Read(ref _activeConnections));
     private readonly SemaphoreSlim _sendLock = new(1, 1);
 
     public LocalBridgeServer(int port = DEFAULT_PORT, UsbTreeService? usb = null, ElevationService? elevation = null)
@@ -611,82 +612,44 @@ public class LocalBridgeServer : IDisposable
 
     #region 控制台彩色 Log 輸出
 
-    private static readonly object _consoleLock = new();
+    private static void LogRecv(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ("◀ [RECV] ", ConsoleColor.Green),
+            ($"{message}{Environment.NewLine}", ConsoleColor.White));
 
-    private static void LogRecv(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.Write("◀ [RECV] ");
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine(message);
-            Console.ResetColor();
-        }
-    }
+    private static void LogSend(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ("▶ [SEND] ", ConsoleColor.Cyan),
+            ($"{message}{Environment.NewLine}", ConsoleColor.White));
 
-    private static void LogSend(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.Write("▶ [SEND] ");
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.WriteLine(message);
-            Console.ResetColor();
-        }
-    }
+    private static void LogSuccess(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ($"✔ {message}{Environment.NewLine}", ConsoleColor.Green));
 
-    private static void LogSuccess(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine($"✔ {message}");
-            Console.ResetColor();
-        }
-    }
+    private static void LogError(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ($"✖ {message}{Environment.NewLine}", ConsoleColor.Red));
 
-    private static void LogError(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Red;
-            Console.WriteLine($"✖ {message}");
-            Console.ResetColor();
-        }
-    }
+    private static void LogWarn(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ($"⚠ {message}{Environment.NewLine}", ConsoleColor.Yellow));
 
-    private static void LogWarn(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"⚠ {message}");
-            Console.ResetColor();
-        }
-    }
-
-    private static void LogInfo(string message)
-    {
-        lock (_consoleLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss}] ");
-            Console.ForegroundColor = ConsoleColor.Blue;
-            Console.WriteLine($"ℹ {message}");
-            Console.ResetColor();
-        }
-    }
+    private static void LogInfo(string message) =>
+        ConsoleHelper.WriteColoredLog(
+            ($"[{DateTime.Now:HH:mm:ss}] ", ConsoleColor.DarkGray),
+            ($"ℹ {message}{Environment.NewLine}", ConsoleColor.Blue));
 
     #endregion
 
     public void Stop()
     {
+        bool shouldLogStopped = false;
+        string? stopError = null;
         lock (_lifecycleLock) {
             if (_isDisposed || _isStopped) return;
             _isStopped = true;
@@ -697,13 +660,16 @@ public class LocalBridgeServer : IDisposable
                     _listener.Stop();
                 }
                 _listener.Close();
-                LogInfo(Strings.ServerStopped);
+                shouldLogStopped = true;
             }
             catch (ObjectDisposedException) { }
             catch (Exception ex) {
-                LogError(string.Format(Strings.ServerStopError, ex.Message));
+                stopError = ex.Message;
             }
         }
+
+        if (stopError != null) LogError(string.Format(Strings.ServerStopError, stopError));
+        else if (shouldLogStopped) LogInfo(Strings.ServerStopped);
     }
 
     public void Dispose()

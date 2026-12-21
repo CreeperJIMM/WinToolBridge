@@ -30,11 +30,12 @@ Modern web browsers run inside strict security sandboxes, preventing web applica
 
 ### Installation & Usage
 1. Download the latest `WinToolBridge.exe` (x64) or `WinToolBridge_arm64.exe` from the **[Releases](https://github.com/CreeperJIMM/WinToolBridge/releases)** page.
-2. Run `WinToolBridge.exe` (it will minimize to the system tray).
+2. Run `WinToolBridge.exe` (it will minimize to the system tray and allow the website to launch it directly next time).
 3. Visit **[https://crjim.com/wintool](https://crjim.com/wintool)** to start using native tools directly in your browser.
 
 ### Tray Controls
 * **Toggle Console**: Double-click the tray icon to view or hide live communication logs.
+* **Open WinTool**: Right-click the tray icon to open the WinTool page in your default browser.
 * **Launch at Startup**: Right-click the tray icon to toggle automatic startup with Windows.
 * **Administrator Mode**: Request administrator privileges for the separate helper using the Windows UAC action.
 

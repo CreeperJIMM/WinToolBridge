@@ -135,6 +135,9 @@
   <data name="PortDisplay" xml:space="preserve">
     <value>ポート: {0}</value>
   </data>
+  <data name="ConnectedClients" xml:space="preserve">
+    <value>接続中: {0}</value>
+  </data>
   <data name="ExitApp" xml:space="preserve">
     <value>WinToolBridge を終了</value>
   </data>
@@ -198,6 +201,9 @@
   </data>
   <data name="ManualUpdateCheck" xml:space="preserve">
 	  <value>更新を手動確認</value>
+  </data>
+  <data name="OpenWinTool" xml:space="preserve">
+	  <value>WinTool を開く</value>
   </data>
   <data name="ViewGitHub" xml:space="preserve">
 	  <value>GitHub を開く</value>

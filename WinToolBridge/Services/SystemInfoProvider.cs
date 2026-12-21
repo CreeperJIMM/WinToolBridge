@@ -117,37 +117,26 @@ public static class SystemInfoProvider
 
     #region Log 輸出
 
-    private static readonly object _logLock = new();
-
     private static void LogBenchmark(string target, long elapsedMs, string extra = "")
     {
-        lock (_logLock) {
-            Console.ForegroundColor = ConsoleColor.DarkGray;
-            Console.Write($"[{DateTime.Now:HH:mm:ss.fff}] ");
+        var latencyColor = elapsedMs > 500
+            ? ConsoleColor.Red
+            : elapsedMs > 50
+            ? ConsoleColor.Yellow
+            : ConsoleColor.Green;
 
-            Console.ForegroundColor = ConsoleColor.White;
-            Console.Write($"{target.PadRight(18)} ");
-
-            if (elapsedMs > 500) {
-                Console.ForegroundColor = ConsoleColor.Red;
-            }
-            else if (elapsedMs > 50) {
-                Console.ForegroundColor = ConsoleColor.Yellow;
-            }
-            else {
-                Console.ForegroundColor = ConsoleColor.Green;
-            }
-
-            Console.Write($"{elapsedMs,4} ms");
-            Console.ResetColor();
-
-            if (!string.IsNullOrEmpty(extra)) {
-                Console.ForegroundColor = ConsoleColor.DarkGray;
-                Console.Write($" ({extra})");
-                Console.ResetColor();
-            }
-
-            Console.WriteLine();
+        if (!string.IsNullOrEmpty(extra)) {
+            ConsoleHelper.WriteColoredLog(
+                ($"[{DateTime.Now:HH:mm:ss.fff}] ", ConsoleColor.DarkGray),
+                ($"{target.PadRight(18)} ", ConsoleColor.White),
+                ($"{elapsedMs,4} ms", latencyColor),
+                ($" ({extra}){Environment.NewLine}", ConsoleColor.DarkGray));
+        }
+        else {
+            ConsoleHelper.WriteColoredLog(
+                ($"[{DateTime.Now:HH:mm:ss.fff}] ", ConsoleColor.DarkGray),
+                ($"{target.PadRight(18)} ", ConsoleColor.White),
+                ($"{elapsedMs,4} ms{Environment.NewLine}", latencyColor));
         }
     }
 

@@ -1,3 +1,12 @@
+## [1.3.3]
+
+### What's New in v1.3.3
+
+- Added an "Open WinTool" shortcut and a read-only connected client count in the tray menu.
+- Registered the `wintoolbridge://` URL scheme for the current user on startup (non-debug) so the website can launch the app directly via `wintoolbridge://open`.
+- Suppressed the "already running" popup when starting another instance with `-silent`.
+- Moved console logging to a bounded background queue so selecting text in the debug console (QuickEdit) no longer stalls the server or shutdown.
+
 ## [1.3.2]
 
 ### What's New in v1.3.2

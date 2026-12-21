@@ -49,7 +49,7 @@ public sealed class NetworkChangeNotifications : IDisposable
                 _statusRegistered = true;
             }
             catch (Exception ex) {
-                Console.Error.WriteLine($"[NET:INFO_CHANGED] Network status registration failed: {ex.Message}");
+                ConsoleHelper.WriteLog($"[NET:INFO_CHANGED] Network status registration failed: {ex.Message}");
             }
             var opened = WlanOpenHandle(2, IntPtr.Zero, out _, out _wlanHandle);
             Log("WLAN open", opened);
@@ -71,14 +71,14 @@ public sealed class NetworkChangeNotifications : IDisposable
 
     private static void Log(string source, uint result)
     {
-        if (result != 0) Console.Error.WriteLine($"[NET:INFO_CHANGED] {source} notification registration failed: {result}");
+        if (result != 0) ConsoleHelper.WriteLog($"[NET:INFO_CHANGED] {source} notification registration failed: {result}");
     }
 
     private void Notify()
     {
         if (Volatile.Read(ref _disposed) != 0) return;
         try { _notify(); }
-        catch (Exception ex) { Console.Error.WriteLine($"[NET:INFO_CHANGED] Notification failed: {ex.Message}"); }
+        catch (Exception ex) { ConsoleHelper.WriteLog($"[NET:INFO_CHANGED] Notification failed: {ex.Message}"); }
     }
 
     public void Dispose()

@@ -8,6 +8,7 @@ public static class ConsoleHelper
 {
     private const int SW_HIDE = 0;
     private const int SW_RESTORE = 9;
+    private const int MAX_QUEUED_LOGS = 1000;
 
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool AllocConsole();
@@ -42,20 +43,79 @@ public static class ConsoleHelper
     private const uint SC_CLOSE = 0xF060;
     private const uint MF_BYCOMMAND = 0x00000000;
 
+    private readonly record struct LogSegment(string Text, ConsoleColor? Color);
+
     private static bool _isAllocated = false;
+    private static bool _writerStarted = false;
     private static readonly object _logLock = new();
-    private static readonly Queue<string> _pendingLogs = new();
+    private static readonly Queue<LogSegment[]> _logQueue = new();
     private static System.Windows.Forms.Timer? _minimizeCheckTimer;
 
     public static void WriteLog(string message)
     {
+        EnqueueSegments([new LogSegment(message + Environment.NewLine, null)]);
+    }
+
+    public static void WriteColoredLog(params (string Text, ConsoleColor? Color)[] segments)
+    {
+        var items = new LogSegment[segments.Length];
+        for (int i = 0; i < segments.Length; i++) {
+            items[i] = new LogSegment(segments[i].Text, segments[i].Color);
+        }
+        EnqueueSegments(items);
+    }
+
+    private static void EnqueueSegments(LogSegment[] segments)
+    {
         lock (_logLock) {
-            if (!_isAllocated) {
-                if (_pendingLogs.Count >= 100) _pendingLogs.Dequeue();
-                _pendingLogs.Enqueue(message);
-                return;
+            if (_logQueue.Count >= MAX_QUEUED_LOGS) {
+                _logQueue.Dequeue();
             }
-            Console.WriteLine(message);
+            _logQueue.Enqueue(segments);
+            if (_isAllocated) {
+                Monitor.Pulse(_logLock);
+            }
+        }
+    }
+
+    private static void EnsureWriterStarted()
+    {
+        if (_writerStarted) return;
+        _writerStarted = true;
+        var writer = new Thread(ProcessLogQueue) {
+            IsBackground = true,
+            Name = "WinToolBridge.ConsoleWriter"
+        };
+        writer.Start();
+    }
+
+    private static void ProcessLogQueue()
+    {
+        while (true) {
+            LogSegment[] entry;
+            lock (_logLock) {
+                while (!_isAllocated || _logQueue.Count == 0) {
+                    Monitor.Wait(_logLock);
+                }
+                entry = _logQueue.Dequeue();
+            }
+
+            try {
+                bool changedColor = false;
+                foreach (var segment in entry) {
+                    if (segment.Color.HasValue) {
+                        Console.ForegroundColor = segment.Color.Value;
+                        changedColor = true;
+                    }
+                    Console.Write(segment.Text);
+                }
+                if (changedColor) {
+                    Console.ResetColor();
+                }
+            }
+            catch {
+                // Ignore transient console output errors during shutdown or detached handles.
+            }
         }
     }
 
@@ -120,7 +180,8 @@ public static class ConsoleHelper
             StartMinimizeWatcher();
             lock (_logLock) {
                 _isAllocated = true;
-                while (_pendingLogs.TryDequeue(out var message)) Console.WriteLine(message);
+                EnsureWriterStarted();
+                Monitor.Pulse(_logLock);
             }
         }
 

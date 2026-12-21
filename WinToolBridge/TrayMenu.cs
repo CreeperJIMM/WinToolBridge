@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Reflection;
 using WinToolBridge.Resources;
 using WinToolBridge.Services;
@@ -6,11 +7,14 @@ namespace WinToolBridge;
 
 public sealed class TrayMenu : IDisposable
 {
+    private const string WinToolUrl = "https://crjim.com/wintool";
     private NotifyIcon? _notifyIcon;
     private ContextMenuStrip? _contextMenu;
     private Icon? _icon;
     private ToolStripMenuItem? _automaticUpdateItem;
     private ToolStripMenuItem? _manualUpdateItem;
+    private ToolStripMenuItem? _connectedItem;
+    private readonly Func<int> _getActiveConnectionCount;
     private readonly CancellationTokenSource _shutdownCts = new();
     private bool _isCheckingUpdates;
     private bool _isExiting;
@@ -23,9 +27,10 @@ public sealed class TrayMenu : IDisposable
     private bool _isElevating;
     private readonly Control _uiDispatcher = new();
 
-    public TrayMenu(int port, bool isSilent, ElevationService elevation)
+    public TrayMenu(int port, bool isSilent, ElevationService elevation, Func<int> getActiveConnectionCount)
     {
         _elevation = elevation;
+        _getActiveConnectionCount = getActiveConnectionCount;
         try {
             // The hidden context menu has no handle until first shown. Keep a UI
             // handle available for notifications originating from WebSocket workers.
@@ -52,6 +57,9 @@ public sealed class TrayMenu : IDisposable
 
         var portText = string.Format(Strings.PortDisplay, port);
         var portItem = new ToolStripMenuItem(portText) { Enabled = false };
+
+        _connectedItem = new ToolStripMenuItem { Enabled = false };
+        UpdateConnectionCount();
 
         var autoStartItem = new ToolStripMenuItem(Strings.StartOnBoot) {
             Checked = StartupHelper.IsAutoStartEnabled(),
@@ -98,6 +106,7 @@ public sealed class TrayMenu : IDisposable
         };
         _manualUpdateItem = new ToolStripMenuItem(UpdateText("ManualUpdateCheck"));
         _manualUpdateItem.Click += async (s, e) => await CheckForUpdatesAsync(manual: true);
+        var winToolItem = new ToolStripMenuItem(UpdateText("OpenWinTool"), null, (s, e) => OpenWinToolPage());
         var githubItem = new ToolStripMenuItem(UpdateText("ViewGitHub"), null, (s, e) => OpenUpdatePage(latest: false));
         if (isDebug) LogUpdate("Automatic check skipped in debug mode.");
 
@@ -108,10 +117,12 @@ public sealed class TrayMenu : IDisposable
         contextMenu.Items.AddRange(new ToolStripItem[] {
             statusItem,
             portItem,
+            _connectedItem,
             autoStartItem,
             separator,
             _automaticUpdateItem,
             _manualUpdateItem,
+            winToolItem,
             githubItem,
             new ToolStripSeparator()
         });
@@ -141,7 +152,10 @@ public sealed class TrayMenu : IDisposable
         }
         contextMenu.Items.Add(new ToolStripSeparator());
         contextMenu.Items.Add(exitItem);
-        contextMenu.Opening += (s, e) => UpdateElevationItems();
+        contextMenu.Opening += (s, e) => {
+            UpdateConnectionCount();
+            UpdateElevationItems();
+        };
 
         _notifyIcon = new NotifyIcon {
             Icon = _icon = GetAppIcon(),
@@ -172,6 +186,12 @@ public sealed class TrayMenu : IDisposable
             _uiDispatcher.BeginInvoke((Action)(() => { if (!_isExiting) UpdateElevationItems(); }));
         }
         catch (InvalidOperationException) { }
+    }
+
+    private void UpdateConnectionCount()
+    {
+        if (_connectedItem == null) return;
+        _connectedItem.Text = string.Format(UpdateText("ConnectedClients"), _getActiveConnectionCount());
     }
 
     private void UpdateElevationItems()
@@ -261,6 +281,17 @@ public sealed class TrayMenu : IDisposable
         finally {
             _isCheckingUpdates = false;
             if (!_isExiting && _manualUpdateItem != null) _manualUpdateItem.Enabled = true;
+        }
+    }
+
+    private static void OpenWinToolPage()
+    {
+        try {
+            using var process = Process.Start(new ProcessStartInfo { FileName = WinToolUrl, UseShellExecute = true });
+        }
+        catch (Exception ex) {
+            ConsoleHelper.WriteLog($"[{DateTime.Now:HH:mm:ss}] [Tray] Failed to open WinTool page: {ex.Message}");
+            MessageBox.Show(UpdateText("UpdateOpenPageFailed"), Strings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 

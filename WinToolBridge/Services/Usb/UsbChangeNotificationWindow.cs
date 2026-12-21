@@ -30,7 +30,7 @@ public sealed class UsbChangeNotificationWindow : NativeWindow, IDisposable
                     Marshal.StructureToPtr(guid, IntPtr.Add(filter, 12), false);
                     var registration = RegisterDeviceNotification(Handle, filter, 0);
                     if (registration == IntPtr.Zero)
-                        Console.Error.WriteLine($"[USB:TREE_CHANGED] Interface notification registration failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+                        ConsoleHelper.WriteLog($"[USB:TREE_CHANGED] Interface notification registration failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
                     else _registrations.Add(registration);
                 }
                 finally { Marshal.FreeHGlobal(filter); }
@@ -57,7 +57,7 @@ public sealed class UsbChangeNotificationWindow : NativeWindow, IDisposable
             if (message.Msg == 0x0218 && message.WParam.ToInt64() == 0x0012) change = true; // Resume
             if (change) {
                 try { _notify(); }
-                catch (Exception ex) { Console.Error.WriteLine($"[USB:TREE_CHANGED] Notification failed: {ex.Message}"); }
+                catch (Exception ex) { ConsoleHelper.WriteLog($"[USB:TREE_CHANGED] Notification failed: {ex.Message}"); }
             }
         }
         base.WndProc(ref message);

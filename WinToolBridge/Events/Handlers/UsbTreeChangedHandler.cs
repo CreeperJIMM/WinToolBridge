@@ -59,11 +59,11 @@ public sealed class UsbTreeChangedHandler : IDisposable, IAsyncDisposable
                     }
                 }
                 catch (OperationCanceledException) when (_token.IsCancellationRequested) { throw; }
-                catch (Exception ex) { Console.Error.WriteLine($"[{EventName}] Notification failed: {ex.Message}"); }
+                catch (Exception ex) { ConsoleHelper.WriteLog($"[{EventName}] Notification failed: {ex.Message}"); }
             }
         }
         catch (OperationCanceledException) when (_token.IsCancellationRequested) { }
-        catch (Exception ex) { Console.Error.WriteLine($"[{EventName}] Notification worker failed: {ex.Message}"); }
+        catch (Exception ex) { ConsoleHelper.WriteLog($"[{EventName}] Notification worker failed: {ex.Message}"); }
     }
 
     public void Dispose()

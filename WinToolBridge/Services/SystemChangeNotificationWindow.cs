@@ -54,7 +54,7 @@ public sealed class SystemChangeNotificationWindow : NativeWindow, IDisposable
         var handle = RegisterPowerSettingNotification(Handle, ref setting, 0);
         if (handle == IntPtr.Zero) {
             // Basic power broadcasts still work when a specific notification cannot be registered.
-            Console.Error.WriteLine($"[SYS:INFO_CHANGED] Power notification registration failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+            ConsoleHelper.WriteLog($"[SYS:INFO_CHANGED] Power notification registration failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
             return;
         }
         _powerNotifications.Add(handle);

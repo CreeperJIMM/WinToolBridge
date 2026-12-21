@@ -135,6 +135,9 @@
   <data name="PortDisplay" xml:space="preserve">
     <value>通訊埠: {0}</value>
   </data>
+  <data name="ConnectedClients" xml:space="preserve">
+    <value>已連線: {0}</value>
+  </data>
   <data name="ExitApp" xml:space="preserve">
     <value>結束 WinToolBridge</value>
   </data>
@@ -198,6 +201,9 @@
   </data>
   <data name="ManualUpdateCheck" xml:space="preserve">
 	  <value>手動檢查更新</value>
+  </data>
+  <data name="OpenWinTool" xml:space="preserve">
+	  <value>開啟 WinTool</value>
   </data>
   <data name="ViewGitHub" xml:space="preserve">
 	  <value>查看 GitHub</value>

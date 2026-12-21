@@ -45,11 +45,11 @@ public sealed class NetworkInfoChangedHandler : IDisposable, IAsyncDisposable
                     await _events.PublishAsync(EventName, snapshot, _token);
                 }
                 catch (OperationCanceledException) when (_token.IsCancellationRequested) { throw; }
-                catch (Exception ex) { Console.Error.WriteLine($"[{EventName}] Update failed: {ex.Message}"); }
+                catch (Exception ex) { ConsoleHelper.WriteLog($"[{EventName}] Update failed: {ex.Message}"); }
             }
         }
         catch (OperationCanceledException) when (_token.IsCancellationRequested) { }
-        catch (Exception ex) { Console.Error.WriteLine($"[{EventName}] Notification worker failed: {ex.Message}"); }
+        catch (Exception ex) { ConsoleHelper.WriteLog($"[{EventName}] Notification worker failed: {ex.Message}"); }
     }
 
     public void Dispose()

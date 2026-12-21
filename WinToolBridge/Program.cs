@@ -27,9 +27,13 @@ static class Program
 
         using var mutex = new Mutex(true, "Global\\WinToolBridge_SingleInstance_Mutex", out bool isNewInstance);
         if (!isNewInstance) {
-            MessageBox.Show(Strings.AlreadyRunning, Strings.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (!isSilent) {
+                MessageBox.Show(Strings.AlreadyRunning, Strings.AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
             return;
         }
+
+        ProtocolHelper.EnsureRegistered();
 
         ApplicationConfiguration.Initialize();
         using var elevation = new ElevationService();
@@ -58,7 +62,7 @@ static class Program
         }
 
         try {
-            using var trayMenu = new TrayMenu(_server.Port, isSilent, elevation);
+            using var trayMenu = new TrayMenu(_server.Port, isSilent, elevation, () => _server.ActiveConnectionCount);
             Application.ApplicationExit += OnApplicationExit;
             Application.Run();
         }
